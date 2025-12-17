@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bouncing Sphere Animation</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #1a1a1a;
+        }
+        canvas {
+            border: 2px solid #333;
+            background: #0a0a0a;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Set canvas size
+        canvas.width = 800;
+        canvas.height = 600;
+
+        // Sphere properties
+        const sphere = {
+            x: 400,
+            y: 100,
+            radius: 20,
+            vx: 3,  // horizontal velocity
+            vy: 0,  // vertical velocity
+            color: '#ff0000'
+        };
+
+        // Physics constants
+        const gravity = 0.5;
+        const friction = 0.99;
+        const restitution = 0.85;  // Energy retained after bounce (0-1)
+
+        // Trail array to store previous positions
+        const trail = [];
+        const maxTrailLength = 50;
+
+        function animate() {
+            // Semi-transparent background for trail effect
+            ctx.fillStyle = 'rgba(10, 10, 10, 0.15)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Apply gravity
+            sphere.vy += gravity;
+
+            // Apply friction
+            sphere.vx *= friction;
+
+            // Update position
+            sphere.x += sphere.vx;
+            sphere.y += sphere.vy;
+
+            // Wall collision (left and right)
+            if (sphere.x - sphere.radius < 0) {
+                sphere.x = sphere.radius;
+                sphere.vx *= -restitution;
+            }
+            if (sphere.x + sphere.radius > canvas.width) {
+                sphere.x = canvas.width - sphere.radius;
+                sphere.vx *= -restitution;
+            }
+
+            // Floor collision (bottom)
+            if (sphere.y + sphere.radius > canvas.height) {
+                sphere.y = canvas.height - sphere.radius;
+                sphere.vy *= -restitution;  // Bounce with energy loss
+                sphere.vx *= 0.95;  // Additional friction on ground contact
+            }
+
+            // Ceiling collision (top)
+            if (sphere.y - sphere.radius < 0) {
+                sphere.y = sphere.radius;
+                sphere.vy *= -restitution;
+            }
+
+            // Add current position to trail
+            trail.push({ x: sphere.x, y: sphere.y });
+
+            // Limit trail length
+            if (trail.length > maxTrailLength) {
+                trail.shift();
+            }
+
+            // Draw trail
+            for (let i = 0; i < trail.length; i++) {
+                const alpha = i / trail.length;
+                const size = sphere.radius * alpha;
+
+                ctx.beginPath();
+                ctx.arc(trail[i].x, trail[i].y, size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 0, 0, ${alpha * 0.5})`;
+                ctx.fill();
+            }
+
+            // Draw sphere
+            ctx.beginPath();
+            ctx.arc(sphere.x, sphere.y, sphere.radius, 0, Math.PI * 2);
+            ctx.fillStyle = sphere.color;
+            ctx.fill();
+
+            // Add some shine to make it look 3D
+            const gradient = ctx.createRadialGradient(
+                sphere.x - sphere.radius / 3,
+                sphere.y - sphere.radius / 3,
+                sphere.radius / 4,
+                sphere.x,
+                sphere.y,
+                sphere.radius
+            );
+            gradient.addColorStop(0, 'rgba(255, 100, 100, 0.8)');
+            gradient.addColorStop(1, 'rgba(150, 0, 0, 0.8)');
+
+            ctx.beginPath();
+            ctx.arc(sphere.x, sphere.y, sphere.radius, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            requestAnimationFrame(animate);
+        }
+
+        // Start animation
+        animate();
+    </script>
+</body>
+</html>
